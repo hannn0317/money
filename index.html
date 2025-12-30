@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>我的療癒系存錢計畫</title>
+    <style>
+        :root {
+            --milk-tea: #e9dcd0; /* 奶茶底色 */
+            --soft-pink: #fce4ec; /* 粉色裝飾 */
+            --accent-pink: #ff8fa3; /* 點綴粉色 */
+            --text-color: #7d6e63; /* 深奶茶色文字 */
+            --white: #ffffff;
+        }
+
+        body {
+            font-family: 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+            background-color: var(--milk-tea);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            max-width: 600px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            border: 2px solid var(--white);
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 1.8rem;
+            color: var(--accent-pink);
+            margin-bottom: 25px;
+        }
+
+        /* 統計面板 */
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat-box {
+            background: var(--white);
+            padding: 15px;
+            border-radius: 20px;
+            text-align: center;
+            border: 1px solid var(--soft-pink);
+        }
+
+        .stat-label { font-size: 0.8rem; color: #a39489; margin-bottom: 5px; }
+        .stat-value { font-size: 1.2rem; font-weight: bold; color: var(--text-color); }
+        .stat-value span { color: var(--accent-pink); }
+
+        /* 進度條 */
+        .progress-container {
+            background: var(--white);
+            height: 12px;
+            border-radius: 10px;
+            margin: 20px 0;
+            overflow: hidden;
+            border: 1px solid var(--soft-pink);
+        }
+
+        #progress-bar {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--soft-pink), var(--accent-pink));
+            transition: width 0.5s ease-in-out;
+        }
+
+        /* 格子區塊 */
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(42px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .day {
+            aspect-ratio: 1;
+            background: var(--white);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: #d1c4bc;
+            border: 1px solid transparent;
+        }
+
+        .day:hover {
+            transform: scale(1.1);
+            border-color: var(--soft-pink);
+        }
+
+        .day.checked {
+            background-color: var(--accent-pink);
+            color: var(--white);
+            box-shadow: 0 4px 10px rgba(255, 143, 163, 0.3);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            font-size: 0.8rem;
+            color: #b5a8a0;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>🎀 365天存錢計畫 🎀</h1>
+
+    <div class="dashboard">
+        <div class="stat-box">
+            <div class="stat-label">目前已存</div>
+            <div class="stat-value">$ <span id="current-total">0</span></div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">目標餘額</div>
+            <div class="stat-value">$ <span id="remaining-total">66,795</span></div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">達成率</div>
+            <div class="stat-value"><span id="ratio">0</span> %</div>
+        </div>
+        <div class="stat-box">
+            <div class="stat-label">剩餘天數</div>
+            <div class="stat-value"><span id="days-left">365</span> 天</div>
+        </div>
+    </div>
+
+    <div class="progress-container">
+        <div id="progress-bar"></div>
+    </div>
+
+    <div class="grid" id="grid"></div>
+
+    <div class="footer">每天存下一點溫柔，一年後會遇見驚喜 ✨</div>
+</div>
+
+<script>
+    const GOAL_TOTAL = 66795; // 1+2...+365 的總和
+    let saved = JSON.parse(localStorage.getItem('milkTeaSavings')) || [];
+    const gridEl = document.getElementById('grid');
+
+    function updateDisplay() {
+        const currentSum = saved.reduce((a, b) => a + b, 0);
+        const count = saved.length;
+        const ratio = ((count / 365) * 100).toFixed(1);
+
+        document.getElementById('current-total').innerText = currentSum.toLocaleString();
+        document.getElementById('remaining-total').innerText = (GOAL_TOTAL - currentSum).toLocaleString();
+        document.getElementById('ratio').innerText = ratio;
+        document.getElementById('days-left').innerText = 365 - count;
+        document.getElementById('progress-bar').style.width = ratio + '%';
+        
+        localStorage.setItem('milkTeaSavings', JSON.stringify(saved));
+    }
+
+    for (let i = 1; i <= 365; i++) {
+        const div = document.createElement('div');
+        div.className = 'day' + (saved.includes(i) ? ' checked' : '');
+        div.innerText = i;
+        div.onclick = () => {
+            if (saved.includes(i)) {
+                saved = saved.filter(n => n !== i);
+                div.classList.remove('checked');
+            } else {
+                saved.push(i);
+                div.classList.add('checked');
+            }
+            updateDisplay();
+        };
+        gridEl.appendChild(div);
+    }
+
+    updateDisplay();
+</script>
+
+</body>
+</html>
